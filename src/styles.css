@@ -2753,3 +2753,31 @@ dialog::backdrop {
     padding: 12px;
   }
 }
+
+.actual-breakdowns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 18px 0;
+}
+.actual-breakdowns .payer-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.actual-breakdowns .payer-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.actual-breakdowns .payer-row strong {
+  flex-shrink: 0;
+}
+.actual-breakdowns .payer-row small {
+  display: inline-block;
+}
+@media (max-width: 700px) {
+  .actual-breakdowns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

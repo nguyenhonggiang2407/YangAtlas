@@ -409,6 +409,13 @@ test("personal destinations, actual-expense CRUD/CSV, checklist and full backup/
   const csvNotes = 'Vé "khứ hồi", đã trả\nDòng xác nhận thứ hai';
   await addExpense(page, { title: formulaTitle, amount: 15000, payer: "@người trả", notes: csvNotes });
   await expect(page.locator("[data-actual-total]")).toContainText("105.000");
+  const payerBreakdown = page.getByRole("region", { name: "Chi thực tế theo người trả" });
+  const categoryBreakdown = page.getByRole("region", { name: "Chi thực tế theo nhóm" });
+  await expect(payerBreakdown).toContainText("An");
+  await expect(payerBreakdown).toContainText("90.000");
+  await expect(payerBreakdown).toContainText("@người trả");
+  await expect(payerBreakdown).toContainText("15.000");
+  await expect(categoryBreakdown).toContainText("105.000");
   await page.getByRole("button", { name: "Sửa khoản chi: Vé tàu đã thanh toán", exact: true }).click();
   const expenseDialog = page.getByRole("dialog", { name: "Điều chỉnh khoản chi." });
   await expenseDialog.getByLabel("Số tiền đã trả (VND)", { exact: true }).fill("95000");
@@ -418,9 +425,13 @@ test("personal destinations, actual-expense CRUD/CSV, checklist and full backup/
   await page.getByRole("button", { name: "Xóa khoản chi: " + formulaTitle, exact: true }).click();
   await expect(page.locator(".expense-row")).toHaveCount(1);
   await expect(page.locator("[data-actual-total]")).toContainText("95.000");
+  await expect(payerBreakdown).not.toContainText("@người trả");
+  await expect(categoryBreakdown).toContainText("95.000");
   await page.getByRole("button", { name: "Hoàn tác", exact: true }).click();
   await expect(page.locator(".expense-row")).toHaveCount(2);
   await expect(page.locator("[data-actual-total]")).toContainText("110.000");
+  await expect(payerBreakdown).toContainText("@người trả");
+  await expect(categoryBreakdown).toContainText("110.000");
   await expect(page.getByRole("region", { name: "Ngân sách dự kiến" }).locator(".budget-total"))
     .toContainText("240.000");
   const csv = await downloadedText(page,

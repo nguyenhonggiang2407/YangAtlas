@@ -13,6 +13,7 @@ import {
   createExpense,
   createChecklistItem,
   expenseSummary,
+  expensePayerTotals,
   exportExpensesCSV,
 } from "./domain.js";
 import { setupOffline } from "./offline.js";
@@ -325,9 +326,22 @@ function renderPrepare(trip) {
   return `<section class="prepare-panel" aria-label="Danh sách chuẩn bị"><div class="budget-header"><div><p class="eyebrow">TRƯỚC KHI LÊN ĐƯỜNG</p><h2 class="section-title">Mang vừa đủ, đi thật nhẹ.</h2><p class="section-subtitle">${done} / ${trip.checklist.length} việc đã xong. Giấy tờ, hành lý hay điều cần nhớ — bạn tự chọn.</p></div><button class="button primary" data-action="add-checklist">${icon("plus")} Thêm việc cần chuẩn bị</button></div><div class="checklist-progress" role="progressbar" aria-label="Tiến độ chuẩn bị" aria-valuemin="0" aria-valuemax="${Math.max(1, trip.checklist.length)}" aria-valuenow="${done}"><span style="width:${trip.checklist.length ? (done / trip.checklist.length) * 100 : 0}%"></span></div><div class="checklist-list">${trip.checklist.map((item) => `<article class="checklist-item ${item.done ? "done" : ""}"><button class="check-toggle" data-action="toggle-checklist" data-id="${esc(item.id)}" aria-label="${item.done ? "Đánh dấu chưa xong" : "Đánh dấu đã xong"}: ${esc(item.title)}" aria-pressed="${item.done}">${item.done ? icon("check") : ""}</button><span>${esc(item.title)}</span>${control("edit-checklist", "Sửa việc: " + item.title, "edit", `data-id="${esc(item.id)}"`)}${control("remove-checklist", "Xóa việc: " + item.title, "trash", `data-id="${esc(item.id)}"`)}</article>`).join("") || `<div class="empty">${icon("check")}<h3>Một chút chuẩn bị, nhiều an tâm.</h3><p>Thêm điều bạn cần mang theo hoặc hoàn thành trước chuyến đi.</p><button class="button secondary" data-action="add-checklist">Thêm việc đầu tiên</button></div>`}</div><p class="places-note">Danh sách lưu riêng cho chuyến đi này và đi cùng bản sao JSON. Bạn có thể in toàn bộ lịch trình, chi tiêu và hành trang ở nút in trên thanh công cụ.</p></section>`;
 }
 
+function renderExpenseBreakdown(trip, summary) {
+  if (!trip.expenses.length) return "";
+  const byPayer = expensePayerTotals(trip);
+  return `<div class="actual-breakdowns">
+    <section class="side-card budget-breakdown" aria-label="Chi thực tế theo nhóm"><h3>Đã chi theo nhóm</h3>${Object.entries(summary.byCategory).map(([key, amount]) =>
+      `<div class="breakdown-row"><span class="category-dot ${key}"></span><span>${labels[key]}</span><strong>${money(amount)}</strong></div>`,
+    ).join("")}</section>
+    <section class="side-card budget-breakdown" aria-label="Chi thực tế theo người trả"><h3>Ai đã trả?</h3>${byPayer.map((row) =>
+      `<div class="breakdown-row payer-row"><span>${row.payer ? esc(row.payer) : "<em>Chưa ghi người trả</em>"} <small>· ${row.count} khoản</small></span><strong>${money(row.amount)}</strong></div>`,
+    ).join("")}<p class="places-note">Gộp theo tên đã nhập, không tự xác định người hay số tiền cần hoàn trả.</p></section>
+  </div>`;
+}
+
 function renderExpenses(trip) {
   const summary = expenseSummary(trip);
-  return `<section class="actual-expenses" aria-label="Chi tiêu thực tế"><div class="budget-header"><div><p class="eyebrow">SỔ CHI TIÊU CỦA BẠN</p><h2 class="section-title">Chi rõ ràng, nhớ trọn vẹn.</h2><p class="section-subtitle">Ghi số tiền cả nhóm đã trả. Các khoản này độc lập với dự tính trong lịch trình.</p></div><div class="expense-actions"><button class="button secondary" data-action="expense-csv" ${trip.expenses.length ? "" : "disabled"}>${icon("download")} Xuất CSV</button><button class="button primary" data-action="add-expense">${icon("plus")} Ghi khoản chi</button></div></div><div class="actual-stats"><div><small>ĐÃ CHI THỰC TẾ</small><strong data-actual-total>${money(summary.total)}</strong><p>${trip.expenses.length} khoản · trung bình ${money(summary.total / trip.travelers)} / người</p></div><div class="${summary.over ? "expense-over" : ""}"><small>${summary.over ? "VƯỢT HẠN MỨC" : "CÒN TRONG HẠN MỨC"}</small><strong>${money(Math.abs(summary.remaining))}</strong><p>Hạn mức ${money(trip.budget)} <button data-action="edit-trip">Chỉnh sửa</button></p></div></div><div class="expense-ledger">${
+  return `<section class="actual-expenses" aria-label="Chi tiêu thực tế"><div class="budget-header"><div><p class="eyebrow">SỔ CHI TIÊU CỦA BẠN</p><h2 class="section-title">Chi rõ ràng, nhớ trọn vẹn.</h2><p class="section-subtitle">Ghi số tiền cả nhóm đã trả. Các khoản này độc lập với dự tính trong lịch trình.</p></div><div class="expense-actions"><button class="button secondary" data-action="expense-csv" ${trip.expenses.length ? "" : "disabled"}>${icon("download")} Xuất CSV</button><button class="button primary" data-action="add-expense">${icon("plus")} Ghi khoản chi</button></div></div><div class="actual-stats"><div><small>ĐÃ CHI THỰC TẾ</small><strong data-actual-total>${money(summary.total)}</strong><p>${trip.expenses.length} khoản · trung bình ${money(summary.total / trip.travelers)} / người</p></div><div class="${summary.over ? "expense-over" : ""}"><small>${summary.over ? "VƯỢT HẠN MỨC" : "CÒN TRONG HẠN MỨC"}</small><strong>${money(Math.abs(summary.remaining))}</strong><p>Hạn mức ${money(trip.budget)} <button data-action="edit-trip">Chỉnh sửa</button></p></div></div>${renderExpenseBreakdown(trip, summary)}<div class="expense-ledger">${
     trip.expenses
       .slice()
       .sort((a, b) => b.date.localeCompare(a.date))

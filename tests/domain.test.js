@@ -16,6 +16,7 @@ import {
   moveActivity,
   exportCalendar,
   expenseSummary,
+  expensePayerTotals,
   exportExpensesCSV,
 } from "../src/domain.js";
 
@@ -743,4 +744,24 @@ test("duplicateTrip retries an ID collision instead of reusing a source or newly
   t.mock.method(globalThis.crypto, "randomUUID", () => candidates.shift());
   const copy = duplicateTrip(source);
   assert.deepEqual([copy.id, copy.activities[0].id, copy.checklist[0].id], ["new-trip", "new-activity", "new-checklist"]);
+});
+
+test("payer totals group NFC names safely and keep unknown payer separate from literal labels", () => {
+  const plan = trip({ travelers: 4, expenses: [
+    expense({ id: "p1", payer: "Hằng", amount: 20 }),
+    expense({ id: "p2", payer: "Hằng".normalize("NFD"), amount: 30 }),
+    expense({ id: "p3", payer: "", amount: 15 }),
+    expense({ id: "p4", payer: "Chưa ghi người trả", amount: 5 }),
+    expense({ id: "p5", payer: "__proto__", amount: 10 }),
+  ] });
+  const before = JSON.stringify(plan);
+  assert.deepEqual(expensePayerTotals(plan), [
+    { payer: "Hằng", amount: 50, count: 2 },
+    { payer: "", amount: 15, count: 1 },
+    { payer: "__proto__", amount: 10, count: 1 },
+    { payer: "Chưa ghi người trả", amount: 5, count: 1 },
+  ]);
+  assert.equal(expensePayerTotals(plan).reduce((sum, item) => sum + item.amount, 0), expenseSummary(plan).total);
+  assert.deepEqual(expensePayerTotals(trip()), []);
+  assert.equal(JSON.stringify(plan), before);
 });

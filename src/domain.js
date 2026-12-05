@@ -431,6 +431,23 @@ export function expenseSummary(input) {
   return { total, remaining, over: Math.max(0, -remaining), byCategory };
 }
 
+/** Group by exact NFC-normalized payer label; no inferred identity or debts. */
+export function expensePayerTotals(input) {
+  const plan = trip(input);
+  const totals = new Map();
+  for (const item of plan.expenses) {
+    const payer = item.payer.normalize("NFC");
+    const existing = totals.get(payer) || { payer, amount: 0, count: 0 };
+    existing.amount += item.amount;
+    existing.count += 1;
+    totals.set(payer, existing);
+  }
+  return [...totals.values()].sort(
+    (a, b) => b.amount - a.amount || a.payer.localeCompare(b.payer, "vi") ||
+      (a.payer < b.payer ? -1 : a.payer > b.payer ? 1 : 0),
+  );
+}
+
 const CATEGORY_NAMES = {
   visit: "Tham quan",
   food: "Ăn uống",
