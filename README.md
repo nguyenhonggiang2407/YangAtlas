@@ -31,7 +31,7 @@ These are direct screenshots with isolated verification data, not real purchases
   activities and see time conflicts. Open each address on Google Maps when needed.
 - **Record what you actually paid.** A separate expense ledger tracks date,
   amount, category, payer and notes. Actual spending and itinerary estimates stay
-  separate. Edit or undo deletions; export the ledger as a UTF-8 CSV.
+  separate. Review actual totals by category and entered payer name (including unnamed payments); this is not a debt settlement. Edit or undo deletions; export the ledger as a UTF-8 CSV.
 - **Prepare calmly.** Maintain a checklist for each trip and tick off completed
   tasks. Trip edits preserve activities, expenses and preparation items.
 - **Reuse a plan.** Choose **Nhân bản** on a trip, give it a new name and start
